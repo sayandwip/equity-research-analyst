@@ -1,4 +1,15 @@
+import os
 import streamlit as st
+
+# Inject Streamlit Cloud secrets into env vars so equity_analyst.py can read them
+for key in ("GROQ_API_KEY", "GOOGLE_API_KEY", "NVIDIA_API_KEY", "OPENAI_API_KEY"):
+    try:
+        val = st.secrets.get(key)
+        if val:
+            os.environ[key] = val
+    except Exception:
+        pass
+
 import yfinance as yf
 from datetime import datetime
 from equity_analyst import (
