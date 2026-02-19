@@ -17,7 +17,7 @@ from equity_analyst import (
     format_data_for_prompt,
     build_chain,
     _fmt,
-    PROVIDER,
+    _detect_provider,
     PROVIDER_LABELS,
 )
 
@@ -340,7 +340,7 @@ if "user_name" not in st.session_state:
 with st.sidebar:
     st.markdown('<div class="sidebar-logo">📊 EquityAI</div>', unsafe_allow_html=True)
 
-    provider_label = PROVIDER_LABELS.get(PROVIDER, "Unknown")
+    provider_label = PROVIDER_LABELS.get(_detect_provider(), "Unknown")
     st.markdown(f'<div class="provider-badge">⚡ {provider_label}</div>', unsafe_allow_html=True)
 
     st.markdown('<p class="history-section-title">Search History</p>', unsafe_allow_html=True)

@@ -11,6 +11,8 @@ load_dotenv()
 
 
 def _detect_provider() -> str:
+    """Detect which LLM provider to use based on available env vars.
+    Called at runtime (not just import time) to support Streamlit Cloud secrets."""
     if os.getenv("GROQ_API_KEY"):
         return "groq"
     if os.getenv("GOOGLE_API_KEY"):
@@ -20,9 +22,6 @@ def _detect_provider() -> str:
     if os.getenv("OPENAI_API_KEY"):
         return "openai"
     return "none"
-
-
-PROVIDER = _detect_provider()
 
 
 def fetch_stock_data(ticker: str) -> dict:
@@ -213,21 +212,25 @@ financial health, and future growth outlook."""
 
 def build_chain():
     """Construct the LangChain prompt -> LLM -> output-parser chain."""
-    if PROVIDER == "groq":
+    provider = _detect_provider()
+
+    if provider == "groq":
         from langchain_groq import ChatGroq
         llm = ChatGroq(
             model="llama-3.3-70b-versatile",
+            api_key=os.getenv("GROQ_API_KEY"),
             temperature=0.3,
             max_tokens=4096,
         )
-    elif PROVIDER == "google":
+    elif provider == "google":
         from langchain_google_genai import ChatGoogleGenerativeAI
         llm = ChatGoogleGenerativeAI(
             model="gemini-2.0-flash",
+            google_api_key=os.getenv("GOOGLE_API_KEY"),
             temperature=0.3,
             max_output_tokens=4096,
         )
-    elif PROVIDER == "nvidia":
+    elif provider == "nvidia":
         from langchain_nvidia_ai_endpoints import ChatNVIDIA
         llm = ChatNVIDIA(
             model="meta/llama-3.3-70b-instruct",
@@ -235,12 +238,18 @@ def build_chain():
             temperature=0.3,
             max_tokens=4096,
         )
-    else:
+    elif provider == "openai":
         from langchain_openai import ChatOpenAI
         llm = ChatOpenAI(
             model="gpt-4o",
+            api_key=os.getenv("OPENAI_API_KEY"),
             temperature=0.3,
             max_tokens=4096,
+        )
+    else:
+        raise ValueError(
+            "No API key found. Set one of: GROQ_API_KEY, GOOGLE_API_KEY, "
+            "NVIDIA_API_KEY, or OPENAI_API_KEY"
         )
 
     prompt = ChatPromptTemplate.from_messages([
@@ -289,7 +298,8 @@ def main():
     print("       EQUITY RESEARCH ANALYST  (LangChain)")
     print("=" * 60)
 
-    if PROVIDER == "none":
+    provider = _detect_provider()
+    if provider == "none":
         print("\n⚠️  No API key found.")
         print("   Create a .env file with one of:")
         print("     GROQ_API_KEY=gsk_...  (free at console.groq.com)")
@@ -298,7 +308,7 @@ def main():
         print("     OPENAI_API_KEY=sk-...")
         return
 
-    print(f"   Using: {PROVIDER_LABELS[PROVIDER]}\n")
+    print(f"   Using: {PROVIDER_LABELS[provider]}\n")
 
     while True:
         ticker = input("\nEnter stock ticker (or 'quit' to exit): ").strip()
